@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ICBS ACCOUNTING</title>
+<style>
+  :root { --bg:#f8fafc; --panel:#fff; --text:#0f172a; --muted:#475569; --accent:#2563eb; --border:#e2e8f0; --good:#16a34a; --bad:#dc2626; --warn:#ea580c; }
+  body { font-family: Segoe UI, system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 16px 24px; position: sticky; top: 0; z-index: 10; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin: 0; font-size: 20px; }
+  header small { display:block; color: var(--muted); }
+  .container { max-width: 1300px; margin: 24px auto; padding: 0 16px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 1200px) { .grid { grid-template-columns: 2fr 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 16px 0 8px; }
+  .row { display: grid; gap: 10px; grid-template-columns: repeat(12, 1fr); align-items: end; }
+  .row .col-2 { grid-column: span 2; } .row .col-3 { grid-column: span 3; } .row .col-4 { grid-column: span 4; } .row .col-6 { grid-column: span 6; } .row .col-12 { grid-column: span 12; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, button, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
+  input[type="number"] { text-align: right; }
+  button.primary { background: var(--accent); color: #fff; border: none; }
+  button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  button.danger { background: #fff; color: var(--bad); border: 1px solid var(--bad); }
+  .table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .table th, .table td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+  .table th { background: #f1f5f9; color: var(--muted); font-weight: 600; }
+  .right { text-align: right; } .nowrap { white-space: nowrap; }
+  .muted { color: var(--muted); } .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:#fff; }
+  .status { padding:2px 8px; border-radius:999px; font-size:12px; border:1px solid var(--border); }
+  .st-Draft { background:#fff; } .st-Submitted { background:#e0f2fe; border-color:#93c5fd; } .st-Reviewed { background:#fef9c3; border-color:#fde047; }
+  .st-Approved { background:#dcfce7; border-color:#86efac; } .st-Rejected { background:#fee2e2; border-color:#fca5a5; }
+  .summary { display:grid; gap:10px; grid-template-columns: repeat(3,1fr); }
+  .summary .item { background:#f1f5f9; padding:10px; border-radius:8px; border:1px solid var(--border); }
+  .flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .section-divider { margin: 24px 0; border-top: 1px dashed var(--border); }
+  .pill { padding:2px 8px; border-radius:999px; border:1px solid var(--border); font-size:12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>ICBS ACCOUNTING</h1>
+    <small>Country: Malawi • Project: M1 Road Rehabilitation • Reference: TBA</small>
+  </div>
+  <div class="flex">
+    <span id="userInfo" class="badge">Not signed in</span>
+    <button class="secondary" id="signInBtn">Sign in</button>
+    <button class="danger" id="signOutBtn" style="display:none;">Sign out</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+    <!-- Cash book entry -->
+    <div class="card">
+      <h2>Cash book entry</h2>
+      <div class="row">
+        <div class="col-3"><label>Reporting month</label><input type="month" id="reportMonth" /></div>
+        <div class="col-3"><label>Claiming date</label><input type="date" id="claimDate" /></div>
+        <div class="col-3"><label>HQ euro conversion rate</label><input type="number" id="eurRate" min="0" step="0.0001" placeholder="e.g., 2106" /></div>
+        <div class="col-3"><label>Type</label>
+          <select id="entryType">
+            <option value="cash">Cash payment</option>
+            <option value="ap_invoice">AP invoice (credit purchase)</option>
+            <option value="ap_payment">AP payment (settlement)</option>
+            <option value="ar_invoice">AR invoice (credit sale)</option>
+            <option value="ar_receipt">AR receipt (collection)</option>
+          </select>
+        </div>
+
+        <div class="col-6"><label>Main category</label><select id="mainCategory"></select></div>
+        <div class="col-6"><label>Activity</label><select id="activity"></select></div>
+
+        <div class="col-3"><label>Unit type</label><input type="text" id="unitType" placeholder="per session / per day / event / per unit / lots" /></div>
+        <div class="col-3"><label>Quantity</label><input type="number" id="quantity" min="0" step="1" /></div>
+        <div class="col-3"><label>Unit price (MWK)</label><input type="number" id="unitPrice" min="0" step="0.01" /></div>
+        <div class="col-3"><label>Frequency</label><input type="number" id="frequency" min="1" step="1" value="1" /></div>
+
+        <div class="col-6"><label>Entry details</label><input type="text" id="entryDetails" placeholder="Describe what was purchased or delivered" /></div>
+        <div class="col-3"><label>Requisition ID</label><input type="text" id="reqId" placeholder="REQ-####" /></div>
+
+        <div class="col-3"><label>Counterparty (Vendor/Customer)</label><input type="text" id="counterparty" placeholder="Name" /></div>
+        <div class="col-3"><label>Due date (AP/AR)</label><input type="date" id="dueDate" /></div>
+        <div class="col-3"><label>Status</label>
+          <select id="status">
+            <option>Draft</option><option>Submitted</option><option>Reviewed</option><option>Approved</option><option>Rejected</option>
+          </select>
+        </div>
+        <div class="col-3"><label>Assigned reviewer</label><input type="text" id="assignedTo" placeholder="email of reviewer" /></div>
+
+        <div class="col-6"><label>&nbsp;</label><button class="primary" id="addEntry">Add entry</button></div>
+        <div class="col-6"><label>&nbsp;</label><button class="secondary" id="submitForReview">Submit draft entries</button></div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <h3>Entries</h3>
+      <table class="table" id="entriesTable">
+        <thead>
+          <tr>
+            <th>Date</th><th>Month</th><th>Type</th><th>Category</th><th>Activity</th><th>Unit</th>
+            <th class="right">Qty</th><th class="right nowrap">Unit MWK</th><th class="right">Freq</th>
+            <th class="right nowrap">Total MWK</th><th class="right nowrap">Total EUR</th>
+            <th>Status</th><th>Req ID</th><th>Counterparty</th><th>Due</th><th>Details</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="section-divider"></div>
+
+      <div class="flex">
+        <button class="secondary" id="exportCsv">Export CSV</button>
+        <button class="danger" id="clearAll">Clear all</button>
+        <span class="badge">No manual additions to totals — enter actual balances only</span>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="summary">
+        <div class="item"><div class="muted">Reporting period</div><div id="periodText">—</div></div>
+        <div class="item"><div class="muted">Total MWK</div><div id="totalMwk" class="right">0</div></div>
+        <div class="item"><div class="muted">Total EUR</div><div id="totalEur" class="right">0</div></div>
+      </div>
+
+      <h3>By status</h3>
+      <table class="table" id="byStatus">
+        <thead><tr><th>Status</th><th class="right">MWK</th><th class="right">EUR</th></tr></thead><tbody></tbody>
+      </table>
+
+      <h3>By main category</h3>
+      <table class="table" id="byCategory">
+        <thead><tr><th>Category</th><th class="right">MWK</th><th class="right">EUR</th></tr></thead><tbody></tbody>
+      </table>
+
+      <h3>AP/AR aging</h3>
+      <table class="table" id="agingTable">
+        <thead><tr><th>Type</th><th>Counterparty</th><th>Due date</th><th class="right">Amount (MWK)</th><th>Bucket</th></tr></thead><tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Chart of accounts & journal -->
+  <div class="card">
+    <h2>Chart of accounts and journal</h2>
+    <div class="row">
+      <div class="col-6">
+        <h3>Chart of accounts</h3>
+        <div class="row">
+          <div class="col-4"><label>Account code</label><input type="text" id="acctCode" placeholder="e.g., 1000" /></div>
+          <div class="col-4"><label>Name</label><input type="text" id="acctName" placeholder="e.g., Cash" /></div>
+          <div class="col-4"><label>Type</label>
+            <select id="acctType">
+              <option>Asset</option><option>Liability</option><option>Equity</option><option>Income</option><option>Expense</option>
+            </select>
+          </div>
+          <div class="col-6"><label>&nbsp;</label><button class="primary" id="addAccount">Add account</button></div>
+          <div class="col-6"><label>&nbsp;</label><button class="secondary" id="exportAccounts">Export accounts</button></div>
+        </div>
+        <div class="section-divider"></div>
+        <table class="table" id="accountsTable">
+          <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Balance (MWK)</th><th>Actions</th></tr></thead><tbody></tbody>
+        </table>
+      </div>
+
+      <div class="col-6">
+        <h3>Journal entry (double-entry)</h3>
+        <div class="row">
+          <div class="col-4"><label>Date</label><input type="date" id="jDate" /></div>
+          <div class="col-8"><label>Memo</label><input type="text" id="jMemo" placeholder="Description of entry" /></div>
+          <div class="col-12"><label>Lines</label></div>
+          <div class="col-12">
+            <table class="table" id="journalLines">
+              <thead><tr><th>Account</th><th class="right">Debit</th><th class="right">Credit</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="flex">
+              <button class="secondary" id="addJLine">Add line</button>
+              <span class="pill" id="journalCheck">Debits 0 • Credits 0 • Balanced: No</span>
+            </div>
+          </div>
+          <div class="col-6"><label>&nbsp;</label><button class="primary" id="postJournal">Post journal</button></div>
+          <div class="col-6"><label>&nbsp;</label><button class="secondary" id="exportJournal">Export journal</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Depreciation -->
+  <div class="card">
+    <h2>Depreciation schedule (PPE — straight line)</h2>
+    <div class="row">
+      <div class="col-3"><label>Asset account</label><select id="depAssetAcct"></select></div>
+      <div class="col-3"><label>Accum. depreciation account</label><select id="depAccumAcct"></select></div>
+      <div class="col-3"><label>Depreciation expense account</label><select id="depExpAcct"></select></div>
+      <div class="col-3"><label>Acquisition date</label><input type="date" id="depStartDate" /></div>
+      <div class="col-3"><label>Cost (MWK)</label><input type="number" id="depCost" min="0" step="0.01" /></div>
+      <div class="col-3"><label>Useful life (months)</label><input type="number" id="depLife" min="1" step="1" /></div>
+      <div class="col-3"><label>Asset tag</label><input type="text" id="depTag" placeholder="e.g., Vehicle M1-001" /></div>
+      <div class="col-3"><label>&nbsp;</label><button class="primary" id="addAsset">Add asset</button></div>
+    </div>
+    <div class="section-divider"></div>
+    <table class="table" id="assetsTable">
+      <thead><tr><th>Tag</th><th>Asset acct</th><th>Cost</th><th>Life (m)</th><th>Acq. date</th><th>Dep/mth</th><th>Accum dep</th><th>NBV</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="flex">
+      <button class="secondary" id="postMonthlyDep">Post monthly depreciation</button>
+      <button class="secondary" id="exportAssets">Export assets</button>
+    </div>
+  </div>
+
+  <!-- Reports -->
+  <div class="card">
+    <h2>Financial reports</h2>
+    <div class="row">
+      <div class="col-3"><label>Report start</label><input type="date" id="rStart" /></div>
+      <div class="col-3"><label>Report end</label><input type="date" id="rEnd" /></div>
+      <div class="col-3"><label>&nbsp;</label><button class="primary" id="runReports">Run reports</button></div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <h3>Statement of income (P&L)</h3>
+    <table class="table" id="plTable">
+      <thead><tr><th>Account</th><th class="right">Amount (MWK)</th></tr></thead><tbody></tbody>
+    </table>
+
+    <h3>Statement of property, plant & equipment (PPE)</h3>
+    <table class="table" id="ppeTable">
+      <thead><tr><th>Item</th><th class="right">Amount (MWK)</th></tr></thead><tbody></tbody>
+    </table>
+
+    <h3>Cash flow statement (direct method)</h3>
+    <table class="table" id="cfTable">
+      <thead><tr><th>Category</th><th class="right">Amount (MWK)</th></tr></thead><tbody></tbody>
+    </table>
+  </div>
+
+  <!-- User registration & approvals -->
+  <div class="card">
+    <h2>User registration</h2>
+    <div class="row">
+      <div class="col-4"><label>Email</label><input type="email" id="regEmail" /></div>
+      <div class="col-4"><label>Name</label><input type="text" id="regName" /></div>
+      <div class="col-4"><label>Requested role</label>
+        <select id="regRole">
+          <option>Viewer</option><option>Reviewer</option><option>Approver</option><option>Admin</option><option>Superuser</option>
+        </select>
+      </div>
+      <div class="col-6"><label>&nbsp;</label><button class="primary" id="registerBtn">Register</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pending registrations (Superuser only)</h2>
+    <table class="table" id="pendingUsersTable">
+      <thead><tr><th>Email</th><th>Name</th><th>Requested Role</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Existing expenditure report (Approved entries) -->
+  <div class="card">
+    <h2>Expenditure report</h2>
+    <p class="muted">Auto-rollup totals by ICBS reporting structure (E–I). Approved entries only.</p>
+    <table class="table" id="reportTable">
+      <thead>
+        <tr><th>Section</th><th>Line item</th><th>Unit type</th><th class="right">Frequency</th><th class="right">Total MWK</th><th class="right">Conv. rate</th><th class="right">Unit EUR</th><th class="right">Total EUR</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+/* ----------------------------- Core dictionaries ----------------------------- */
+const DATA = {
+  sections: { E:"Project activities", F:"Project commodities, signage & advertising", G:"Conferences, meetings & trainings", H:"Research, monitoring and evaluation", I:"Miscellaneous" },
+  mainCategories: [
+    { id:"Activities", section:"E", label:"Activities" },
+    { id:"Service Delivery activities", section:"E", label:"Service Delivery activities" },
+    { id:"Commodities", section:"F", label:"Commodities" },
+    { id:"Advertising, Promotion and Communication", section:"F", label:"Advertising, Promotion and Communication" },
+    { id:"IEC/promo Materials production and distribution", section:"F", label:"IEC/promo Materials production and distribution" },
+    { id:"CONFERENCES, MEETINGS & TRAININGS", section:"G", label:"Conferences, Meetings & Trainings" },
+    { id:"District level Engagement meetings", section:"G", label:"District level Engagement meetings" },
+    { id:"Capacity Building Activities", section:"G", label:"Capacity Building Activities" },
+    { id:"RESEARCH, MONITORING AND EVALUATION", section:"H", label:"Research, Monitoring and Evaluation" },
+    { id:"MISCELLANEOUS", section:"I", label:"Miscellaneous" }
+  ],
+  activitiesByCategory: {
+    "Activities": [
+      { name:"In school sessions (monthly)", unit:"per session" },
+      { name:"Van Mobilization (quarterly)", unit:"per event" },
+      { name:"Biannual Community Change makers Trainings", unit:"training" },
+      { name:"Entertainment activities (quarterly)", unit:"Event" },
+      { name:"Health centre engagement - quarterly per lot", unit:"Event" },
+      { name:"Youth drama sessions (monthly)", unit:"per session" },
+      { name:"Community Dialogue Sessions (monthly)", unit:"per session" }
+    ],
+    "Service Delivery activities": [
+      { name:"Annual Orientation of providers-HTS,STI,GBV,ART", unit:"Event" },
+      { name:"Weekly HIV testing and counselling", unit:"per/day" },
+      { name:"Weekly STI screening and treament", unit:"per/day" },
+      { name:"Weekly Linkage to treatment and care", unit:"per/day" },
+      { name:"Covid- 19 screening", unit:"Event" }
+    ],
+    "Commodities": [
+      { name:"Protective clothing (face masks, gloves, apron, etc)", unit:"per unit" },
+      { name:"Soaps (Handwash, washing soap, bleach, etc)", unit:"per unit" },
+      { name:"Methylated Spirit", unit:"per unit" },
+      { name:"Biohazard trash bags", unit:"per unit" },
+      { name:"Paper towel rolls", unit:"per unit" },
+      { name:"Cotton Wool", unit:"per unit" },
+      { name:"Portable surgical beds", unit:"per unit" },
+      { name:"Plastic chairs", unit:"per unit" },
+      { name:"Portable hand wash facility (Sink)", unit:"per unit" },
+      { name:"Condoms", unit:"Materials- lots" },
+      { name:"Self-test kits (inclusive of alcohol swabs)", unit:"Materials- lots" },
+      { name:"Blood Pressure Monitor", unit:"Materials- lots" },
+      { name:"Temperature meter", unit:"Materials- lots" },
+      { name:"ORS", unit:"Materials- lots" }
+    ],
+    "Advertising, Promotion and Communication": [
+      { name:"Radio Promotion Tools and Production", unit:"Event" },
+      { name:"Radio Advertisments", unit:"per advert" },
+      { name:"Social media management", unit:"per advert" }
+    ],
+    "IEC/promo Materials production and distribution": [
+      { name:"Production of IEC materials", unit:"per item" },
+      { name:"Posters", unit:"campaigns" },
+      { name:"T-shirts, Golf Shirts, etc", unit:"Materials- lots" },
+      { name:"Public Address System", unit:"Materials- lots" }
+    ],
+    "CONFERENCES, MEETINGS & TRAININGS": [
+      { name:"Project Planning, Review Meetings & Intro with MOH", unit:"Event" },
+      { name:"Project Planning, Review Meetings & Intro with Key government stakeholders", unit:"Event" },
+      { name:"National level stakeholders engagement meetings", unit:"Event" }
+    ],
+    "District level Engagement meetings": [
+      { name:"DHMT engagement meetings (Quarterly)", unit:"meeting" },
+      { name:"DEC engagement meetings (Quarterly)", unit:"meeting" },
+      { name:"District level Engagement meetings", unit:"meeting" }
+    ],
+    "Capacity Building Activities": [
+      { name:"Training of contractors (Biannual)", unit:"per session" },
+      { name:"Training of communities (Quarterly)", unit:"per event" },
+      { name:"Joint SRHR activities (Biannual)", unit:"training" }
+    ],
+    "RESEARCH, MONITORING AND EVALUATION": [
+      { name:"Scoping study - Baseline & Mapping", unit:"Study" },
+      { name:"Quarterly review meetings", unit:"Meetings" },
+      { name:"Final Evaluation", unit:"Evaluation study" }
+    ],
+    "MISCELLANEOUS": [
+      { name:"Accounting Software", unit:"Service" },
+      { name:"Annual financial audit", unit:"Service" },
+      { name:"Microsoft Office 365 subscription", unit:"Service" },
+      { name:"M&E Software", unit:"Service" },
+      { name:"Bank Charges", unit:"Service" },
+      { name:"Security", unit:"Service" }
+    ]
+  }
+};
+
+/* --------------------------------- Auth & state -------------------------------- */
+const ROLES = ["Viewer","Reviewer","Approver","Admin","Superuser"];
+const state = {
+  user: JSON.parse(localStorage.getItem("icbs_user") || "null"),
+  users: JSON.parse(localStorage.getItem("icbs_users") || "[]"),
+  pendingUsers: JSON.parse(localStorage.getItem("icbs_pendingUsers") || "[]"),
+
+  entries: JSON.parse(localStorage.getItem("icbs_entries") || "[]"),
+  budgets: JSON.parse(localStorage.getItem("icbs_budgets") || "[]"),
+  accounts: JSON.parse(localStorage.getItem("icbs_accounts") || "[]"),
+  journal: JSON.parse(localStorage.getItem("icbs_journal") || "[]"),
+  assets: JSON.parse(localStorage.getItem("icbs_assets") || "[]"),
+
+  eurRate: Number(localStorage.getItem("icbs_eurRate") || 0),
+  reportMonth: localStorage.getItem("icbs_reportMonth") || "",
+  claimDate: localStorage.getItem("icbs_claimDate") || ""
+};
+
+const els = {
+  // Auth
+  signInBtn: document.getElementById("signInBtn"),
+  signOutBtn: document.getElementById("signOutBtn"),
+  userInfo: document.getElementById("userInfo"),
+  // Cashbook
+  reportMonth: document.getElementById("reportMonth"),
+  claimDate: document.getElementById("claimDate"),
+  eurRate: document.getElementById("eurRate"),
+  entryType: document.getElementById("entryType"),
+  mainCategory: document.getElementById("mainCategory"),
+  activity: document.getElementById("activity"),
+  unitType: document.getElementById("unitType"),
+  quantity: document.getElementById("quantity"),
+  unitPrice: document.getElementById("unitPrice"),
+  frequency: document.getElementById("frequency"),
+  entryDetails: document.getElementById("entryDetails"),
+  reqId: document.getElementById("reqId"),
+  counterparty: document.getElementById("counterparty"),
+  dueDate: document.getElementById("dueDate"),
+  status: document.getElementById("status"),
+  assignedTo: document.getElementById("assignedTo"),
+  addEntry: document.getElementById("addEntry"),
+  submitForReview: document.getElementById("submitForReview"),
+  entriesTableBody: document.querySelector("#entriesTable tbody"),
+  exportCsv: document.getElementById("exportCsv"),
+  clearAll: document.getElementById("clearAll"),
+  periodText: document.getElementById("periodText"),
+  totalMwk: document.getElementById("totalMwk"),
+  totalEur: document.getElementById("totalEur"),
+  byCategoryBody: document.querySelector("#byCategory tbody"),
+  byStatusBody: document.querySelector("#byStatus tbody"),
+  agingBody: document.querySelector("#agingTable tbody"),
+  reportTableBody: document.querySelector("#reportTable tbody"),
+  // Accounts
+  acctCode: document.getElementById("acctCode"),
+  acctName: document.getElementById("acctName"),
+  acctType: document.getElementById("acctType"),
+  addAccount: document.getElementById("addAccount"),
+  exportAccounts: document.getElementById("exportAccounts"),
+  accountsTableBody: document.querySelector("#accountsTable tbody"),
+  // Journal
+  jDate: document.getElementById("jDate"),
+  jMemo: document.getElementById("jMemo"),
+  journalLinesBody: document.querySelector("#journalLines tbody"),
+  addJLine: document.getElementById("addJLine"),
+  journalCheck: document.getElementById("journalCheck"),
+  postJournal: document.getElementById("postJournal"),
+  exportJournal: document.getElementById("exportJournal"),
+  // Depreciation
+  depAssetAcct: document.getElementById("depAssetAcct"),
+  depAccumAcct: document.getElementById("depAccumAcct"),
+  depExpAcct: document.getElementById("depExpAcct"),
+  depStartDate: document.getElementById("depStartDate"),
+  depCost: document.getElementById("depCost"),
+  depLife: document.getElementById("depLife"),
+  depTag: document.getElementById("depTag"),
+  addAsset: document.getElementById("addAsset"),
+  assetsTableBody: document.querySelector("#assetsTable tbody"),
+  postMonthlyDep: document.getElementById("postMonthlyDep"),
+  exportAssets: document.getElementById("exportAssets"),
+  // Reports
+  rStart: document.getElementById("rStart"),
+  rEnd: document.getElementById("rEnd"),
+  runReports: document.getElementById("runReports"),
+  plTableBody: document.querySelector("#plTable tbody"),
+  ppeTableBody: document.querySelector("#ppeTable tbody"),
+  cfTableBody: document.querySelector("#cfTable tbody"),
+  // Registration
+  regEmail: document.getElementById("regEmail"),
+  regName: document.getElementById("regName"),
+  regRole: document.getElementById("regRole"),
+  registerBtn: document.getElementById("registerBtn"),
+  pendingUsersBody: document.querySelector("#pendingUsersTable tbody")
+};
+
+/* ---------------------------------- Utilities ---------------------------------- */
+function fmtNum(n, d=2){ return (Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function monthText(val){ if(!val) return "—"; const [y,m]=val.split("-"); const d=new Date(Number(y),Number(m)-1,1); return d.toLocaleString(undefined,{month:"long",year:"numeric"}); }
+function persist(){ localStorage.setItem("icbs_entries", JSON.stringify(state.entries)); localStorage.setItem("icbs_budgets", JSON.stringify(state.budgets)); localStorage.setItem("icbs_accounts", JSON.stringify(state.accounts)); localStorage.setItem("icbs_journal", JSON.stringify(state.journal)); localStorage.setItem("icbs_assets", JSON.stringify(state.assets)); localStorage.setItem("icbs_users", JSON.stringify(state.users)); localStorage.setItem("icbs_pendingUsers", JSON.stringify(state.pendingUsers)); }
+
+/* ---------------------------------- Init ---------------------------------- */
+function init(){
+  // Preload minimal chart of accounts if empty
+  if (state.accounts.length === 0) {
+    state.accounts = [
+      { code:"1000", name:"Cash", type:"Asset", balance:0 },
+      { code:"1010", name:"Bank", type:"Asset", balance:0 },
+      { code:"1100", name:"Accounts Receivable", type:"Asset", balance:0 },
+      { code:"1500", name:"Property, Plant & Equipment", type:"Asset", balance:0 },
+      { code:"1510", name:"Accumulated Depreciation", type:"Asset", balance:0 }, // contra-asset (negative balance increases)
+      { code:"2000", name:"Accounts Payable", type:"Liability", balance:0 },
+      { code:"3000", name:"Capital", type:"Equity", balance:0 },
+      { code:"4000", name:"Income", type:"Income", balance:0 },
+      { code:"5000", name:"Expenses", type:"Expense", balance:0 },
+      { code:"5100", name:"Depreciation Expense", type:"Expense", balance:0 }
+    ];
+  }
+
+  // Populate categories
+  DATA.mainCategories.forEach(c => {
+    const opt = document.createElement("option"); opt.value = c.id; opt.textContent = c.label;
+    els.mainCategory.appendChild(opt);
+  });
+  populateActivities();
+
+  // Populate account dropdowns for depreciation and journal lines
+  refreshAccountDropdowns();
+
+  // Restore state in inputs
+  els.reportMonth.value = state.reportMonth || "";
+  els.claimDate.value = state.claimDate || "";
+  els.eurRate.value = state.eurRate || "";
+
+  // Events
+  els.mainCategory.addEventListener("change", populateActivities);
+  els.activity.addEventListener("change", ()=>{ if(!els.unitType.dataset.override){ const unit=els.activity.selectedOptions[0]?.dataset?.unit||""; els.unitType.value = unit; }});
+  els.unitType.addEventListener("input", ()=> els.unitType.dataset.override="1");
+  els.addEntry.addEventListener("click", addEntry);
+  els.submitForReview.addEventListener("click", submitDrafts);
+  els.exportCsv.addEventListener("click", exportCSV);
+  els.clearAll.addEventListener("click", clearAll);
+  els.reportMonth.addEventListener("change", ()=>{ state.reportMonth=els.reportMonth.value; localStorage.setItem("icbs_reportMonth", state.reportMonth); render(); });
+  els.claimDate.addEventListener("change", ()=>{ state.claimDate=els.claimDate.value; localStorage.setItem("icbs_claimDate", state.claimDate); render(); });
+  els.eurRate.addEventListener("input", ()=>{ state.eurRate=Number(els.eurRate.value||0); localStorage.setItem("icbs_eurRate", state.eurRate); render(); });
+
+  // Auth demo
+  els.signInBtn.addEventListener("click", signIn);
+  els.signOutBtn.addEventListener("click", signOut);
+
+  // Accounts
+  els.addAccount.addEventListener("click", addAccount);
+  els.exportAccounts.addEventListener("click", exportAccounts);
+
+  // Journal
+  els.addJLine.addEventListener("click", addJournalLine);
+  els.postJournal.addEventListener("click", postJournal);
+  els.exportJournal.addEventListener("click", exportJournal);
+
+  // Depreciation
+  els.addAsset.addEventListener("click", addAsset);
+  els.postMonthlyDep.addEventListener("click", postMonthlyDep);
+  els.exportAssets.addEventListener("click", exportAssets);
+
+  // Reports
+  els.runReports.addEventListener("click", runReports);
+
+  // Registration
+  els.registerBtn.addEventListener("click", registerUser);
+
+  render();
+}
+
+/* ----------------------------- Activities & cashbook ----------------------------- */
+function populateActivities(){
+  const cat = els.mainCategory.value;
+  const list = DATA.activitiesByCategory[cat] || [];
+  els.activity.innerHTML = "";
+  list.forEach(a => {
+    const opt = document.createElement("option");
+    opt.value = a.name; opt.textContent = a.name; opt.dataset.unit = a.unit;
+    els.activity.appendChild(opt);
+  });
+  if (list.length) { els.activity.value = list[0].name; els.unitType.value = list[0].unit; }
+  else { els.activity.innerHTML = `<option value="">—</option>`; els.unitType.value = ""; }
+}
+
+function addEntry(){
+  if (!state.user) return alert("Sign in required.");
+  const entry = {
+    createdBy: state.user.email, createdRole: state.user.role,
+    reportMonth: els.reportMonth.value || "", claimDate: els.claimDate.value || "",
+    eurRate: Number(els.eurRate.value || 0), mainCategory: els.mainCategory.value,
+    activity: els.activity.value, unitType: els.unitType.value,
+    quantity: Number(els.quantity.value || 0), unitPrice: Number(els.unitPrice.value || 0),
+    frequency: Number(els.frequency.value || 1), entryDetails: els.entryDetails.value,
+    reqId: els.reqId.value, status: els.status.value || "Draft",
+    assignedTo: els.assignedTo.value || "", entryType: els.entryType.value,
+    counterparty: els.counterparty.value || "", dueDate: els.dueDate.value || ""
+  };
+
+  const errors = [];
+  if (!entry.reportMonth) errors.push("Reporting month is required.");
+  if (!entry.claimDate) errors.push("Claiming date is required.");
+  if (!entry.mainCategory) errors.push("Main category is required.");
+  if (!entry.activity) errors.push("Activity is required.");
+  if (!entry.unitType) errors.push("Unit type is required.");
+  if (entry.quantity <= 0) errors.push("Quantity must be greater than 0.");
+  if (entry.unitPrice < 0) errors.push("Unit price must be 0 or greater.");
+  if (entry.frequency <= 0) errors.push("Frequency must be 1 or greater.");
+  if (errors.length) return alert(errors.join("\n"));
+
+  state.entries.push(entry);
+  persist();
+  // Auto-suggest journal based on entry type (does not post automatically)
+  suggestJournalFromCashbook(entry);
+  clearEntryInputs();
+  render();
+}
+
+function clearEntryInputs(){ els.quantity.value=""; els.unitPrice.value=""; els.frequency.value=1; els.entryDetails.value=""; els.reqId.value=""; els.assignedTo.value=""; els.status.value="Draft"; els.counterparty.value=""; els.dueDate.value=""; }
+
+function submitDrafts(){
+  if (!state.user) return alert("Sign in required.");
+  const changed = state.entries.reduce((n,e)=>{ if((e.createdBy===state.user.email || isAdmin()) && e.status==="Draft"){ e.status="Submitted"; n++; } return n; },0);
+  if (changed===0) alert("No draft entries to submit.");
+  persist(); render();
+}
+
+function exportCSV(){
+  const headers = ["ClaimDate","ReportMonth","Type","MainCategory","Activity","UnitType","Quantity","UnitPriceMWK","Frequency","TotalMWK","EURRate","TotalEUR","ReqID","EntryDetails","Status","Assigned","Counterparty","DueDate","CreatedBy","CreatedRole"];
+  const items = state.entries.map(e=>{
+    const totalMwk = e.quantity * e.unitPrice * e.frequency;
+    const rate = e.eurRate || state.eurRate || 0;
+    const totalEur = rate ? totalMwk / rate : 0;
+    return [e.claimDate, monthText(e.reportMonth), e.entryType, e.mainCategory, e.activity, e.unitType, e.quantity, e.unitPrice, e.frequency, totalMwk, rate, totalEur, e.reqId, (e.entryDetails||"").replace(/\n/g," "), e.status, e.assignedTo||"", e.counterparty||"", e.dueDate||"", e.createdBy||"", e.createdRole||""];
+  });
+  const csv = [headers.join(","), ...items.map(r=>r.join(","))].join("\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download="ICBS_Cashbook.csv"; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function clearAll(){
+  if (!state.user || !isAdmin()) return alert("Admin role required.");
+  if (!confirm("This will remove all saved entries, accounts, journal, and assets. Continue?")) return;
+  state.entries=[]; state.budgets=[]; state.journal=[]; state.assets=[]; persist(); render();
+}
+
+/* --------------------------------- Auth --------------------------------- */
+function signIn(){
+  const email = prompt("Enter email:"); if(!email) return;
+  const role = prompt("Enter role (Viewer, Reviewer, Approver, Admin, Superuser):"); if(!ROLES.includes(role)) return alert("Invalid role.");
+  state.user = { email, role }; localStorage.setItem("icbs_user", JSON.stringify(state.user)); render();
+}
+function signOut(){ localStorage.removeItem("icbs_user"); state.user=null; render(); }
+function isAdmin(){ return state.user?.role==="Admin" || state.user?.role==="Superuser"; }
+
+/* ------------------------- Registration & approvals ------------------------- */
+function registerUser(){
+  const email = els.regEmail.value.trim(); const name = els.regName.value.trim(); const role = els.regRole.value;
+  if (!email || !name) return alert("Email and name required.");
+  state.pendingUsers.push({ email, name, role, status:"Pending" });
+  persist();
+  alert("Registration submitted. Awaiting Superuser approval.");
+  els.regEmail.value=""; els.regName.value=""; renderPendingUsers();
+}
+function approveUser(idx){
+  if (!isSuperuser()) return alert("Superuser role required.");
+  const u = state.pendingUsers[idx]; u.status = "Approved";
+  state.users.push({ email:u.email, name:u.name, role:u.role });
+  persist(); renderPendingUsers();
+}
+function rejectUser(idx){
+  if (!isSuperuser()) return alert("Superuser role required.");
+  state.pendingUsers[idx].status="Rejected"; persist(); renderPendingUsers();
+}
+function isSuperuser(){ return state.user?.role==="Superuser"; }
+
+/* ------------------------------- Accounts -------------------------------- */
+function addAccount(){
+  if (!isAdmin()) return alert("Admin or Superuser required.");
+  const code = els.acctCode.value.trim(); const name = els.acctName.value.trim(); const type = els.acctType.value;
+  if (!code || !name) return alert("Code and name required.");
+  if (state.accounts.some(a=>a.code===code)) return alert("Account code already exists.");
+  state.accounts.push({ code, name, type, balance:0 }); persist(); refreshAccountDropdowns(); renderAccounts();
+  els.acctCode.value=""; els.acctName.value="";
+}
+function deleteAccount(i){
+  if (!isAdmin()) return alert("Admin or Superuser required.");
+  state.accounts.splice(i,1); persist(); refreshAccountDropdowns(); renderAccounts();
+}
+function exportAccounts(){
+  const headers = ["Code","Name","Type","BalanceMWK"];
+  const rows = state.accounts.map(a=>[a.code,a.name,a.type,a.balance]);
+  const csv = [headers.join(","), ...rows.map(r=>r.join(","))].join("\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download="ICBS_Accounts.csv"; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+function refreshAccountDropdowns(){
+  [els.depAssetAcct, els.depAccumAcct, els.depExpAcct].forEach(sel=>{
+    sel.innerHTML=""; state.accounts.forEach(a=>{ const opt=document.createElement("option"); opt.value=a.code; opt.textContent=`${a.code} — ${a.name}`; sel.appendChild(opt); });
+  });
+}
+
+/* ------------------------------- Journal --------------------------------- */
+function addJournalLine(){
+  const tr=document.createElement("tr");
+  const acctSel=document.createElement("select");
+  state.accounts.forEach(a=>{ const opt=document.createElement("option"); opt.value=a.code; opt.textContent=`${a.code} — ${a.name}`; acctSel.appendChild(opt); });
+  const debit=document.createElement("input"); debit.type="number"; debit.step="0.01"; debit.value="";
+  const credit=document.createElement("input"); credit.type="number"; credit.step="0.01"; credit.value="";
+  const delBtn=document.createElement("button"); delBtn.textContent="Remove"; delBtn.className="danger"; delBtn.onclick=()=>{ tr.remove(); updateJournalCheck(); };
+  const td1=document.createElement("td"); td1.appendChild(acctSel);
+  const td2=document.createElement("td"); td2.className="right"; td2.appendChild(debit);
+  const td3=document.createElement("td"); td3.className="right"; td3.appendChild(credit);
+  const td4=document.createElement("td"); td4.appendChild(delBtn);
+  tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+  els.journalLinesBody.appendChild(tr);
+  [debit,credit,acctSel].forEach(el=>el.addEventListener("input", updateJournalCheck));
+  updateJournalCheck();
+}
+function updateJournalCheck(){
+  let deb=0, cred=0;
+  [...els.journalLinesBody.querySelectorAll("tr")].forEach(tr=>{
+    const d = Number(tr.children[1].querySelector("input").value || 0);
+    const c = Number(tr.children[2].querySelector("input").value || 0);
+    deb += d; cred += c;
+  });
+  els.journalCheck.textContent = `Debits ${fmtNum(deb)} • Credits ${fmtNum(cred)} • Balanced: ${deb===cred?"Yes":"No"}`;
+}
+function postJournal(){
+  if (!state.user) return alert("Sign in required.");
+  const date = els.jDate.value; const memo = els.jMemo.value;
+  if (!date) return alert("Date is required.");
+  const lines = [];
+  [...els.journalLinesBody.querySelectorAll("tr")].forEach(tr=>{
+    const acct = tr.children[0].querySelector("select").value;
+    const debit = Number(tr.children[1].querySelector("input").value || 0);
+    const credit = Number(tr.children[2].querySelector("input").value || 0);
+    if (debit>0 || credit>0) lines.push({ acct, debit, credit });
+  });
+  const deb = lines.reduce((s,l)=>s+l.debit,0), cred=lines.reduce((s,l)=>s+l.credit,0);
+  if (lines.length===0) return alert("Add at least one line.");
+  if (deb !== cred) return alert("Journal not balanced.");
+  // Post to ledger
+  lines.forEach(l=>{
+    const acct = state.accounts.find(a=>a.code===l.acct);
+    if (!acct) return;
+    // Asset/Expense: debit increases; Liability/Equity/Income: credit increases
+    const sign = (acct.type==="Asset" || acct.type==="Expense") ? 1 : -1;
+    acct.balance += sign * (l.debit - l.credit);
+  });
+  state.journal.push({ date, memo, lines });
+  persist(); renderAccounts(); els.journalLinesBody.innerHTML=""; updateJournalCheck(); els.jDate.value=""; els.jMemo.value="";
+}
+function exportJournal(){
+  const headers=["Date","Memo","Account","Debit","Credit"];
+  const rows=[];
+  state.journal.forEach(j=>{
+    j.lines.forEach(l=>{
+      const acct=state.accounts.find(a=>a.code===l.acct);
+      rows.push([j.date, j.memo, `${l.acct} ${acct?acct.name:""}`, l.debit, l.credit]);
+    });
+  });
+  const csv=[headers.join(","), ...rows.map(r=>r.join(","))].join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download="ICBS_Journal.csv"; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+/* ------------------------------- Cashbook → journal helper ------------------------------- */
+function suggestJournalFromCashbook(e){
+  // Build a suggested journal (not posted), users finalize in Journal
+  const amount = e.quantity * e.unitPrice * e.frequency;
+  const suggestions = [];
+  if (e.entryType==="cash") {
+    // Expense (5000) debit; Cash (1000) credit
+    suggestions.push({ acct:"5000", debit:amount, credit:0 });
+    suggestions.push({ acct:"1000", debit:0, credit:amount });
+  } else if (e.entryType==="ap_invoice") {
+    // Expense debit; AP credit
+    suggestions.push({ acct:"5000", debit:amount, credit:0 });
+    suggestions.push({ acct:"2000", debit:0, credit:amount });
+  } else if (e.entryType==="ap_payment") {
+    // AP debit; Cash credit
+    suggestions.push({ acct:"2000", debit:amount, credit:0 });
+    suggestions.push({ acct:"1000", debit:0, credit:amount });
+  } else if (e.entryType==="ar_invoice") {
+    // AR debit; Income credit
+    suggestions.push({ acct:"1100", debit:amount, credit:0 });
+    suggestions.push({ acct:"4000", debit:0, credit:amount });
+  } else if (e.entryType==="ar_receipt") {
+    // Cash debit; AR credit
+    suggestions.push({ acct:"1000", debit:amount, credit:0 });
+    suggestions.push({ acct:"1100", debit:0, credit:amount });
+  }
+  // Attach as "draft" journal to journal list (user can open/export)
+  state.journal.push({ date: e.claimDate, memo:`Suggested from cashbook: ${e.activity}`, lines: suggestions, suggested:true });
+  persist();
+}
+
+/* -------------------------------- Depreciation -------------------------------- */
+function addAsset(){
+  if (!isAdmin()) return alert("Admin or Superuser required.");
+  const assetAcct = els.depAssetAcct.value, accumAcct = els.depAccumAcct.value, expAcct = els.depExpAcct.value;
+  const start = els.depStartDate.value, cost = Number(els.depCost.value||0), life = Number(els.depLife.value||0), tag=els.depTag.value.trim();
+  if (!assetAcct || !accumAcct || !expAcct || !start || !cost || !life || !tag) return alert("All fields required.");
+  state.assets.push({ tag, assetAcct, accumAcct, expAcct, start, cost, life, postedMonths:0 });
+  // Post acquisition: Dr Asset, Cr Capital (or Bank manually via journal if paid)
+  const asset = state.accounts.find(a=>a.code===assetAcct); if (asset) asset.balance += cost;
+  const equity = state.accounts.find(a=>a.code==="3000"); if (equity) equity.balance -= cost; // placeholder equity funding
+  persist(); renderAssets(); renderAccounts();
+  els.depTag.value=""; els.depCost.value=""; els.depLife.value="";
+}
+function postMonthlyDep(){
+  if (!isAdmin()) return alert("Admin or Superuser required.");
+  let count=0;
+  state.assets.forEach(as=>{
+    const depPerMonth = as.cost / as.life;
+    if (as.postedMonths < as.life) {
+      // Post: Dr Depreciation Expense, Cr Accumulated Depreciation
+      const exp = state.accounts.find(a=>a.code===as.expAcct);
+      const accum = state.accounts.find(a=>a.code===as.accumAcct);
+      if (exp && accum) {
+        exp.balance += depPerMonth; // expense increases (debit)
+        accum.balance -= depPerMonth; // contra-asset increases (credit) => negative balance more negative
+        state.journal.push({ date: new Date().toISOString().slice(0,10), memo:`Monthly depreciation ${as.tag}`, lines:[
+          { acct: as.expAcct, debit: depPerMonth, credit: 0 },
+          { acct: as.accumAcct, debit: 0, credit: depPerMonth }
+        ]});
+        as.postedMonths++;
+        count++;
+      }
+    }
+  });
+  persist(); renderAccounts(); renderAssets();
+  alert(`Posted ${count} depreciation journals.`);
+}
+
+/* ---------------------------------- Reports ---------------------------------- */
+function runReports(){
+  const start = els.rStart.value ? new Date(els.rStart.value) : null;
+  const end = els.rEnd.value ? new Date(els.rEnd.value) : null;
+
+  // Filter journal in period (use posted journals only; ignore suggested)
+  const jrnl = state.journal.filter(j=>{
+    if (j.suggested) return false;
+    if (!start || !end) return true;
+    const d = new Date(j.date); return d>=start && d<=end;
+  });
+
+  // Income statement: Income (credit positive), Expense (debit positive)
+  const pl = {};
+  jrnl.forEach(j=>j.lines.forEach(l=>{
+    const acct = state.accounts.find(a=>a.code===l.acct);
+    if (!acct) return;
+    if (acct.type==="Income") pl[l.acct] = (pl[l.acct]||0) + (l.credit - l.debit);
+    if (acct.type==="Expense") pl[l.acct] = (pl[l.acct]||0) + (l.debit - l.credit);
+  }));
+  els.plTableBody.innerHTML = "";
+  Object.entries(pl).forEach(([code, amt])=>{
+    const acct=state.accounts.find(a=>a.code===code);
+    const tr=document.createElement("tr"); tr.innerHTML = `<td>${code} — ${acct?.name||""}</td><td class="right">${fmtNum(amt)}</td>`;
+    els.plTableBody.appendChild(tr);
+  });
+
+  // PPE statement: Roll-forward from assets
+  const totalCost = state.assets.reduce((s,a)=>s+a.cost,0);
+  const totalAccum = state.accounts.find(a=>a.code==="1510")?.balance || 0; // accum dep (negative)
+  const nbv = totalCost + totalAccum;
+  els.ppeTableBody.innerHTML = "";
+  [
+    ["Opening PPE", totalCost],
+    ["Accumulated depreciation", totalAccum],
+    ["Net book value", nbv]
+  ].forEach(([label, amt])=>{
+    const tr=document.createElement("tr"); tr.innerHTML = `<td>${label}</td><td class="right">${fmtNum(amt)}</td>`;
+    els.ppeTableBody.appendChild(tr);
+  });
+
+  // Cash flow (direct): Sum cash/bank debits/credits by inferred category
+  // Operating: cash movements not involving PPE or equity accounts; Investing: PPE purchases; Financing: capital changes
+  let cashOperating=0, cashInvesting=0, cashFinancing=0;
+  jrnl.forEach(j=>j.lines.forEach(l=>{
+    const acct = state.accounts.find(a=>a.code===l.acct); if (!acct) return;
+    // Cash accounts: 1000 Cash, 1010 Bank (Asset, debits increase cash, credits decrease)
+    if (acct.code==="1000" || acct.code==="1010") {
+      const delta = l.debit - l.credit;
+      // Infer category by counter account in this journal
+      const other = j.lines.find(x=>x!==l);
+      const otherAcct = state.accounts.find(a=>a.code===other?.acct);
+      if (otherAcct?.type==="Asset" && otherAcct.code==="1500") cashInvesting += delta; // PPE
+      else if (otherAcct?.type==="Equity") cashFinancing += delta; // capital
+      else cashOperating += delta; // default
+    }
+  }));
+  els.cfTableBody.innerHTML = "";
+  [
+    ["Net cash from operating activities", cashOperating],
+    ["Net cash from investing activities", cashInvesting],
+    ["Net cash from financing activities", cashFinancing],
+    ["Net increase/(decrease) in cash", cashOperating+cashInvesting+cashFinancing]
+  ].forEach(([label, amt])=>{
+    const tr=document.createElement("tr"); tr.innerHTML = `<td>${label}</td><td class="right">${fmtNum(amt)}</td>`;
+    els.cfTableBody.appendChild(tr);
+  });
+}
+
+/* --------------------------------- Rendering --------------------------------- */
+function render(){
+  // Header auth
+  if (state.user) { els.userInfo.textContent = `${state.user.email} • ${state.user.role}`; els.signInBtn.style.display="none"; els.signOutBtn.style.display=""; }
+  else { els.userInfo.textContent = "Not signed in"; els.signInBtn.style.display=""; els.signOutBtn.style.display="none"; }
+
+  // Period summary
+  els.periodText.textContent = monthText(state.reportMonth);
+
+  // Entries table
+  els.entriesTableBody.innerHTML="";
+  const items = state.entries.map((e,idx)=>{
+    const totalMwk = e.quantity * e.unitPrice * e.frequency;
+    const rate = e.eurRate || state.eurRate || 0;
+    const totalEur = rate ? totalMwk / rate : 0;
+    return { idx, ...e, totalMwk, totalEur, rate };
+  });
+  items.forEach(item=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td>${item.claimDate || "—"}</td>
+      <td>${monthText(item.reportMonth)}</td>
+      <td>${item.entryType}</td>
+      <td>${item.mainCategory}</td>
+      <td>${item.activity}</td>
+      <td>${item.unitType}</td>
+      <td class="right">${fmtNum(item.quantity,0)}</td>
+      <td class="right">${fmtNum(item.unitPrice)}</td>
+      <td class="right">${fmtNum(item.frequency,0)}</td>
+      <td class="right">${fmtNum(item.totalMwk)}</td>
+      <td class="right">${fmtNum(item.totalEur)}</td>
+      <td><span class="status st-${item.status}">${item.status}</span></td>
+      <td>${item.reqId || "—"}</td>
+      <td>${item.counterparty || "—"}</td>
+      <td>${item.dueDate || "—"}</td>
+      <td>${item.entryDetails || ""}</td>
+      <td class="nowrap">
+        <button class="secondary" onclick="setStatus(${item.idx}, 'Submitted')">Submit</button>
+        <button class="secondary" onclick="setStatus(${item.idx}, 'Reviewed')">Review</button>
+        <button class="primary" onclick="setStatus(${item.idx}, 'Approved')">Approve</button>
+        <button class="danger" onclick="setStatus(${item.idx}, 'Rejected')">Reject</button>
+        <button class="danger" onclick="deleteEntry(${item.idx})">Delete</button>
+      </td>`;
+    els.entriesTableBody.appendChild(tr);
+  });
+
+  // Totals
+  const totalMwkAll = items.reduce((s,i)=>s+i.totalMwk,0);
+  const rate = state.eurRate || 0;
+  const totalEurAll = rate ? totalMwkAll / rate : 0;
+  els.totalMwk.textContent = fmtNum(totalMwkAll);
+  els.totalEur.textContent = fmtNum(totalEurAll);
+
+  // Status totals
+  const statusTotals = {};
+  items.forEach(i=>{ const k=i.status; if(!statusTotals[k]) statusTotals[k]={mwk:0,eur:0}; statusTotals[k].mwk+=i.totalMwk; statusTotals[k].eur+=i.totalEur; });
+  els.byStatusBody.innerHTML=""; Object.entries(statusTotals).forEach(([st,t])=>{
+    const tr=document.createElement("tr"); tr.innerHTML=`<td>${st}</td><td class="right">${fmtNum(t.mwk)}</td><td class="right">${fmtNum(t.eur)}</td>`; els.byStatusBody.appendChild(tr);
+  });
+
+  // Category totals
+  const catTotals = {};
+  items.forEach(i=>{ const k=i.mainCategory; if(!catTotals[k]) catTotals[k]={mwk:0,eur:0}; catTotals[k].mwk+=i.totalMwk; catTotals[k].eur+=i.totalEur; });
+  els.byCategoryBody.innerHTML=""; Object.entries(catTotals).forEach(([cat,t])=>{
+    const tr=document.createElement("tr"); tr.innerHTML=`<td>${cat}</td><td class="right">${fmtNum(t.mwk)}</td><td class="right">${fmtNum(t.eur)}</td>`; els.byCategoryBody.appendChild(tr);
+  });
+
+  // AP/AR aging (Approved only)
+  els.agingBody.innerHTML="";
+  const today = new Date();
+  items.filter(i=>i.status==="Approved" && (i.entryType==="ap_invoice" || i.entryType==="ar_invoice"))
+    .forEach(i=>{
+      const due = i.dueDate ? new Date(i.dueDate) : null;
+      const bucket = !due ? "No due" : (due < today ? "Overdue" : "Current");
+      const tr=document.createElement("tr");
+      tr.innerHTML = `<td>${i.entryType==="ap_invoice"?"AP":"AR"}</td><td>${i.counterparty||"—"}</td><td>${i.dueDate||"—"}</td><td class="right">${fmtNum(i.totalMwk)}</td><td>${bucket}</td>`;
+      els.agingBody.appendChild(tr);
+    });
+
+  // Accounts table
+  renderAccounts();
+
+  // Assets table
+  renderAssets();
+
+  // Expenditure report (Approved entries)
+  const approved = items.filter(i=>i.status==="Approved");
+  const rows = buildReportRows(approved, rate);
+  els.reportTableBody.innerHTML=""; rows.forEach(r=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.section}</td><td>${r.item}</td><td>${r.unitType || "—"}</td>
+      <td class="right">${fmtNum(r.frequency,0)}</td><td class="right">${fmtNum(r.totalMwk)}</td>
+      <td class="right">${rate ? fmtNum(rate,4) : "—"}</td>
+      <td class="right">${r.unitEur ? fmtNum(r.unitEur) : "—"}</td><td class="right">${fmtNum(r.totalEur)}</td>`;
+    els.reportTableBody.appendChild(tr);
+  });
+
+  // Pending registrations
+  renderPendingUsers();
+}
+
+function renderAccounts(){
+  els.accountsTableBody.innerHTML="";
+  state.accounts.forEach((a,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `<td>${a.code}</td><td>${a.name}</td><td>${a.type}</td><td class="right">${fmtNum(a.balance)}</td><td><button class="danger" onclick="deleteAccount(${i})">Delete</button></td>`;
+    els.accountsTableBody.appendChild(tr);
+  });
+}
+
+function renderAssets(){
+  els.assetsTableBody.innerHTML="";
+  state.assets.forEach((as,i)=>{
+    const depPerMonth = as.cost / as.life;
+    const accum = state.accounts.find(a=>a.code===as.accumAcct)?.balance || 0;
+    const nbv = as.cost + accum;
+    const assetName = state.accounts.find(a=>a.code===as.assetAcct)?.name || "";
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td>${as.tag}</td><td>${as.assetAcct} —
